@@ -5,15 +5,19 @@ function News({ category }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const itemperpage = 6;
 
   const fetchData = useCallback((query = "") => {
     setError("");
 
     let url;
+
     if (query) {
-      url = `https://newsapi.org/v2/everything?q=${query}&from=2024-03-20&sortBy=publishedAt&apiKey=852744e4910741c28bf85b8d6e4ac959`;
+      url = `https://newsapi.org/v2/everything?q=${query}&sortBy=popularity&apiKey=567e1fe199254411a414c7db6aaa92ce`;
     } else {
-      url = `https://newsapi.org/v2/top-headlines?category=${category}&country=us&apiKey=852744e4910741c28bf85b8d6e4ac959`;
+      url = `https://newsapi.org/v2/everything?q=apple&from=2026-03-22&to=2026-03-22&sortBy=popularity&apiKey=567e1fe199254411a414c7db6aaa92ce`;
     }
 
     fetch(url)
@@ -33,10 +37,16 @@ function News({ category }) {
   }, [category]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true);
     fetchData();
   }, [fetchData]);
+
+  const lastIndex = currentPage * itemperpage;
+  const firstIndex = lastIndex - itemperpage;
+  const currentNews = news.slice(firstIndex, lastIndex);
+
+  const totalPages=news.length/itemperpage;
+  useEffect(()=>{setCurrentPage(currentPage+1);},[news]);
 
   const handleSearch = () => {
     if (search.trim() !== "") {
@@ -44,6 +54,19 @@ function News({ category }) {
       fetchData(search);
     }
   };
+
+  const handleKeyDown = (e) => {handleKeyDown
+    if (e.key === "Enter") {
+      handleSearch();
+    }handleKeyDown
+  };
+
+  const clearSearch = () => {
+    setSearch("");
+    setLoading(true);
+    fetchData();
+  };
+
 
   if (loading) return <h2 className="text-center text-xl mt-8">Loading...</h2>;
   if (error) return <h2 className="text-center text-xl mt-8 text-red-500">{error}</h2>;
@@ -58,38 +81,56 @@ function News({ category }) {
           placeholder="Search News..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
+          onKeyDown={handleKeyDown}
           className="flex-1 p-2 border border-gray-300 rounded-l"
         />
-        <button 
+
+        <button
           onClick={handleSearch}
-          className="px-4 py-2 bg-blue-500 text-white rounded-r hover:bg-blue-600"
+          className="px-4 py-2 bg-blue-500 text-white hover:bg-blue-600"
         >
           Search
         </button>
+
+        {search && (
+          <button
+            onClick={clearSearch}
+            className="px-4 py-2 bg-gray-500 text-white rounded-r hover:bg-gray-600"
+          >
+            Clear
+          </button>
+        )}
       </div>
 
       {news.length === 0 ? (
         <p className="text-center text-gray-500">No news available.</p>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {news.map((article, index) => (
+          {currentNews.map((article, index) => (
             <div key={article.url || index} className="bg-white rounded-lg shadow-md p-4">
               {article.urlToImage && (
-                <img 
-                  src={article.urlToImage} 
-                  alt={article.title} 
-                  className="w-full h-48 object-cover rounded mb-4" 
+                <img
+                  src={article.urlToImage}
+                  alt={article.title}
+                  className="w-full h-48 object-cover rounded mb-4"
                 />
               )}
-              <h2 className="text-xl font-bold mb-2">{article.title || 'No Title'}</h2>
-              <p className="text-gray-700 mb-4">{article.description || 'No Description'}</p>
-              <p className="text-sm text-gray-500 mb-2">
-                By {article.author || 'Unknown'} on {new Date(article.publishedAt).toLocaleDateString()}
+
+              <h2 className="text-xl font-bold mb-2">{article.title || "No Title"}</h2>
+
+              <p className="text-gray-700 mb-4">
+                {article.description || "No Description"}
               </p>
-              <a 
-                href={article.url} 
-                target="_blank" 
-                rel="noopener noreferrer" 
+
+              <p className="text-sm text-gray-500 mb-2">
+                By {article.author || "Unknown"} on{" "}
+                {new Date(article.publishedAt).toLocaleDateString()}
+              </p>
+
+              <a
+                href={article.url}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="text-blue-500 hover:underline"
               >
                 Read more
